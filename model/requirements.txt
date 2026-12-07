@@ -1,0 +1,10 @@
+scikit-learn==1.7.2
+skl2onnx==1.19.1
+onnx==1.19.1
+numpy==2.2.6
+scipy==1.15.3
+joblib==1.5.2
+threadpoolctl==3.6.0
+protobuf==5.29.5
+ml-dtypes==0.5.3
+typing-extensions==4.15.0

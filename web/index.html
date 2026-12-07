@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Iris · Observatoire des inférences</title><link rel="stylesheet" href="style.css">
+<script src="config.js" defer></script><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js" defer></script><script src="app.js" defer></script></head>
+<body><main><header><span class="mark" aria-hidden="true">✳</span><strong>Herbier numérique</strong></header>
+<h1>Observatoire des iris</h1><p id="status" role="status">Chargement des dernières inférences…</p>
+<section><h2>Espèces identifiées</h2><p>Répartition sur les 20 dernières inférences au maximum.</p>
+<div class="plot"><canvas id="chart" role="img" aria-label="Nombre d’inférences par espèce"></canvas></div><p id="summary"></p></section>
+<section><h2>Dernières inférences</h2><div class="scroll"><table><thead><tr><th>Fichier</th><th>Espèce prédite</th><th>Confiance</th><th>Modèle</th><th>Heure locale</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+</main></body></html>

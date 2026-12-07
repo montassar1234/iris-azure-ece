@@ -1,0 +1,7 @@
+**
+!api/
+!api/main.py
+!api/requirements.txt
+!api/Dockerfile
+!model/
+!model/model-1.0.0.onnx

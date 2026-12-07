@@ -1,0 +1,47 @@
+name: Déploiement Azure
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: iris-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: vars.AZURE_READY == 'true' && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Mettre à jour la révision API
+        run: |
+          az containerapp update -g "${{ vars.RG }}" -n "${{ vars.ACA }}" --image "ghcr.io/$GITHUB_REPOSITORY/api:$SHA" --set-env-vars "APP_VERSION=$SHA" -o none
+      - uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ vars.FUNC }}
+          package: functions
+          sku: flexconsumption
+          remote-build: true
+          respect-funcignore: true
+      - name: Vérifier la version servie
+        run: |
+          host=$(az containerapp show -g "${{ vars.RG }}" -n "${{ vars.ACA }}" --query properties.configuration.ingress.fqdn -o tsv)
+          for attempt in {1..30}; do
+            if curl -fsS --max-time 15 "https://$host/version" | jq -e --arg sha "$SHA" '.api == $sha'; then exit 0; fi
+            sleep 5
+          done
+          exit 1
