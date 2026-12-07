@@ -91,6 +91,8 @@ bash infra/deploy.sh bootstrap
    
    [INSÉRER CAPTURE D'ÉCRAN : groupe et étiquettes, budget avec les trois seuils, plafond journalier du workspace]
 4. **Configurer GitHub** sous *Settings → Secrets and variables → Actions → Variables*. Créer les variables de dépôt `RG`, `ACA`, `FUNC`, `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` avec les valeurs imprimées, puis `AZURE_READY=true`. *Actions → Déploiement Azure → Run workflow → main*. Approuver le job de production. Les pushes suivants déploient le SHA dont la CI vient de réussir. Le propriétaire fait les affectations RBAC à l’amorçage ; GitHub reçoit Contributor sur le seul groupe dédié. La Function utilise sa propre identité pour les données.
+
+   Si `azure/login` signale un `subject claim` différent, relever **exactement** la valeur dans son journal, puis relancer `bootstrap` avec `GITHUB_SUBJECT` égal à cette valeur. Le script actualise l’identifiant fédéré existant. Sur ce dépôt, GitHub émet `repo:montassar1234@50199296/iris-azure-ece@1486870293:environment:production`.
    
    [INSÉRER CAPTURE D'ÉCRAN : CI verte, approbation production, job OIDC terminé et même SHA visible sur /version]
 5. **Relier l’événement au code déployé et publier le site**. Dans le même terminal avec les mêmes variables :
@@ -111,6 +113,12 @@ curl -fsS "$RECENT"
 Le script `finish` peut être relancé après une modification du site. Il nécessite le déploiement préalable de `dispatcher`. L’origine CORS autorisée est l’URL exacte du site statique. Le site et l’API servent uniquement des mesures botaniques de démonstration. Les entrées, sorties et modèles restent dans des conteneurs privés.
 
 ## Recette cloud et captures
+
+### Résultats observés le 7 décembre 2026
+
+Le site statique est disponible à [son adresse Azure](https://stiris3b6dc9fa.z28.web.core.windows.net/), l’API à [son adresse Azure](https://api-iris-3b6dc9fa.greencoast-7a7328c7.francecentral.azurecontainerapps.io/version) et la fonction de lecture à [son adresse Azure](https://func-iris-3b6dc9fa.azurewebsites.net/api/recent). Le groupe `rg-projet-iris` est situé en France Central. Le budget de 18 € et ses alertes à 20, 50 et 80 % sont créés. La CI a réussi les contrôles de code, les tests et la publication de l’image dans GHCR. Le [déploiement GitHub Actions](https://github.com/montassar1234/iris-azure-ece/actions/runs/47800101155) du commit `3668b03` a réussi, de la connexion OIDC jusqu’à la vérification de `/version`.
+
+Le fichier `fleur-20261207112503.json` a traversé Blob → Event Grid → Queue → worker → API → Blob `output/` et Table Storage. La réponse `setosa` contenait une confiance de `0.98081` et un temps de calcul ONNX de `1.4545 ms`. Le fichier invalide a été placé dans `rejected/` avec le motif `four_measures_required`. Un message volontairement incomplet a atteint `inference-requests-poison` après les reprises du worker. Dix appels invalides à `/predict` ont répondu HTTP 422 pour éprouver l’alerte. La présence du déclenchement dans Monitor doit être vérifiée après sa prochaine évaluation.
 
 **Dépôt valide et rejet.** Utiliser un nom neuf à chaque démonstration. Ouvrir le site avant le dépôt. Comparer l’heure de dépôt, le résultat de sortie et le tableau actualisé. Pour la cible d’une minute, distinguer la mesure obtenue d’une simple attente théorique.
 

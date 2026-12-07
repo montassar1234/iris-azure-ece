@@ -120,8 +120,14 @@ GIT_PID=$(az identity show -g "$RG" -n "$IDENTITY" --query principalId -o tsv)
 role "$GIT_PID" ServicePrincipal Contributor "$RG_ID"
 SUBJECT="repo:$REPOSITORY:environment:production"
 if [[ "${PRIVATE_REPO:-false}" == true ]]; then SUBJECT="repo:$REPOSITORY:ref:refs/heads/main"; fi
-az identity federated-credential create -g "$RG" --identity-name "$IDENTITY" -n github-main \
-  --issuer https://token.actions.githubusercontent.com --subject "$SUBJECT" --audiences api://AzureADTokenExchange -o none
+SUBJECT="${GITHUB_SUBJECT:-$SUBJECT}"
+if az identity federated-credential show -g "$RG" --identity-name "$IDENTITY" -n github-main -o none 2>/dev/null; then
+  az identity federated-credential update -g "$RG" --identity-name "$IDENTITY" -n github-main \
+    --issuer https://token.actions.githubusercontent.com --subject "$SUBJECT" --audiences api://AzureADTokenExchange -o none
+else
+  az identity federated-credential create -g "$RG" --identity-name "$IDENTITY" -n github-main \
+    --issuer https://token.actions.githubusercontent.com --subject "$SUBJECT" --audiences api://AzureADTokenExchange -o none
+fi
 az monitor action-group create -g "$RG" -n "mail-$TEAM" --short-name iris --action email etudiant "$ALERT_EMAIL" --tags projet=dscc equipe="$TEAM" -o none
 export ACTION_ID="$RG_ID/providers/Microsoft.Insights/actionGroups/mail-$TEAM"
 put alert "$ARM/Microsoft.Insights/scheduledQueryRules/erreurs-$TEAM?api-version=2023-12-01"

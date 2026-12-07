@@ -48,7 +48,7 @@ elif kind == "container":
                      {"name": "APP_VERSION", "value": e["IMAGE"].rsplit(":", 1)[-1]},
                      {"name": "OTEL_SERVICE_NAME", "value": "iris-api"},
                      {"name": "APPLICATIONINSIGHTS_CONNECTION_STRING", "secretRef": "telemetry"}]}
-    body = {**base, "properties": {"managedEnvironmentId": e["ENV_ID"],
+    body = {**base, "properties": {"managedEnvironmentId": rg + "/providers/Microsoft.App/managedEnvironments/" + e["ENV_NAME"],
             "configuration": {"activeRevisionsMode": "Single",
                 "secrets": [{"name": "telemetry", "value": e["AI_CONNECTION"]}],
                 "ingress": {"external": True, "targetPort": 8000, "allowInsecure": False}},
@@ -64,7 +64,7 @@ elif kind == "alert":
             "skipQueryValidation": True, "autoMitigate": True,
             "criteria": {"allOf": [{"query": query, "timeAggregation": "Count", "operator": "GreaterThan",
                 "threshold": 0, "failingPeriods": {"numberOfEvaluationPeriods": 1, "minFailingPeriodsToAlert": 1}}]},
-            "actions": {"actionGroups": [e["ACTION_ID"]]}}}
+            "actions": {"actionGroups": [rg + "/providers/Microsoft.Insights/actionGroups/mail-" + e["TEAM"]]}}}
 else:
     raise ValueError(kind)
 print(json.dumps(body))
