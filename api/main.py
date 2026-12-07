@@ -6,9 +6,9 @@ from pathlib import Path
 from time import perf_counter
 from typing import Annotated
 
+import fastapi
 import numpy as np
 import onnxruntime as ort
-from fastapi import FastAPI
 from opentelemetry import metrics
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -40,7 +40,7 @@ async def startup(app):
     yield
 
 
-app = FastAPI(title="Mesures d’iris", lifespan=startup)
+app = fastapi.FastAPI(title="Mesures d’iris", lifespan=startup)
 Measure = Annotated[float, Field(strict=True, gt=0, le=30, allow_inf_nan=False)]
 
 
