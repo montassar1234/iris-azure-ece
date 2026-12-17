@@ -3,7 +3,8 @@ let graph;
 async function refresh() {
   const status = document.getElementById("status");
   try {
-    const response = await fetch(window.RECENT_URL, {cache: "no-store", signal: AbortSignal.timeout(45000)});
+    const recentUrl = document.querySelector('meta[name="iris-recent-url"]').content;
+    const response = await fetch(recentUrl, {cache: "no-store", signal: AbortSignal.timeout(45000)});
     if (!response.ok) throw new Error(String(response.status));
     const data = await response.json();
     const counts = species.map(name => data.filter(row => row.prediction === name).length);

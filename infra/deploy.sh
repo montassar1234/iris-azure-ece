@@ -39,9 +39,9 @@ if [[ "$MODE" == "finish" ]]; then
     --endpoint-type azurefunction --endpoint "$FUNC_ID/functions/dispatcher" \
     --included-event-types Microsoft.Storage.BlobCreated --subject-begins-with /blobServices/default/containers/input/blobs/ -o none
   FUNC_HOST=$(az functionapp show -g "$RG" -n "$FUNC" --query defaultHostName -o tsv)
-  printf 'window.RECENT_URL = "https://%s/api/recent";\n' "$FUNC_HOST" > .deploy/config.js
+  "$PY" -c 'from pathlib import Path; import sys; p=Path("web/index.html"); Path(".deploy/index.html").write_text(p.read_text(encoding="utf-8").replace("http://localhost:7071/api/recent", "https://" + sys.argv[1] + "/api/recent"), encoding="utf-8")' "$FUNC_HOST"
   az storage blob upload-batch "${storage_args[@]}" -d '$web' -s web --pattern '*' --overwrite -o none
-  az storage blob upload "${storage_args[@]}" -c '$web' -n config.js -f .deploy/config.js --content-type application/javascript --overwrite -o none
+  az storage blob upload "${storage_args[@]}" -c '$web' -n index.html -f .deploy/index.html --content-type text/html --overwrite -o none
   echo "Tableau de bord : $(az storage account show -g "$RG" -n "$ST" --query primaryEndpoints.web -o tsv)"
   exit 0
 fi
